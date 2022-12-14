@@ -151,6 +151,16 @@ def checkforallgroups(matrix,all_groups):
         return 'none'
     else:
         return new_matrix
+
+#takes an attendance list, puts the first name in the list in last position.
+def attendanceswapper(attendance):
+    lastitem=attendance[len(attendance)-1]
+    retlist=list()
+    retlist.append(lastitem)
+    for n in range(len(attendance)-1):
+        retlist.append(attendance[n])
+    return retlist
+
 #this function takes a list, and outputs a new list of all possible permutations in order of the inputed list only retreives 50 different permuations for the sake of speed.
 def quickperm(inlist,memlimit):
     count_limiter=1
@@ -185,7 +195,6 @@ def quickperm(inlist,memlimit):
 #given an *attendance* list, prints a combination of groups (*todayspartners*) where no one has a repeat partner then edits the list of previous groups (*prvgroups*) to include chosen set of groups
 def findweekspartners(attendance,prvgroups,countdown):
     if countdown==-1:
-        print('unable to find a set of groups that satisfies rules to have one partner per week')
         return 'none'
     matrixallposspairs=roundrobinmaker(attendance)
     legalweeks=checkforallgroups(matrixallposspairs,prvgroups)
@@ -230,80 +239,190 @@ def groupextractor(student_name, prvgroups):
     retlist=[]
     for n in prvgroups:
         if student_name in n:
-            # input('that worked')
             retlist.append(n)
     return retlist
 
 #make a function, given a student name, returns a list of all of that student's previous partners
-def prevpartnerlistmaker(student_name,retlist):
-    prevpartners=[]
-    allgroups=groupextractor(student_name,retlist)
-    for m in allgroups:
-        for k in m:
-            if k!=student_name:
-                prevpartners.append(k)
-    print('for attending student named: '+str(student_name)+', they have already been with the following students:'+str(prevpartners))
-    return prevpartners
+def prevpartnerlistmaker(student_name,prvgroups):
+    prev_partners=[y for x in prvgroups if student_name in x for y in x if y!=student_name]
+    return prev_partners
 
 """
-make a function which takes attendance list and list of previous groups returns dictionary of three lists of students:
-        1. group of orphans with no possible partners.
+make a function which takes attendance list and list of previous group tuples returns
+        group of orphans with no possible partners.
+
+"""
+def orphans(attendance,prvgroups):
+    orphans=[]
+    for n in attendance:
+        shallowcopy=attendance.copy()
+        prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
+        shallowcopy.remove(n)
+        if set(prev_partners)==set(shallowcopy):
+            orphans.append(n)
+    return orphans
+
+"""
+make a function which returns a dictionary array of previous partners for each student
+
+"""
+def arrayunusedpartners(attendance,prvgroups):
+    returndictionary=dict()
+    
+    for n in attendance:
+        shallowcopy=attendance.copy()
+        shallowcopy.remove(n)
+        prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
+        unusedpartner= [value for value in shallowcopy if value not in prev_partners]
+        returndictionary[n]=unusedpartner
+    # for key in returndictionary:
+    #     print(str(key) +':'+str(returndictionary[key]))
+    # input('this is a key for what unused partners each student has left available to choose from')
+    return returndictionary
+
+"""
+make a function that returns conflict keys from a dictionary of unused partners
+IE if both a and b need to pair with d, then report back that either a or b will need to be moved to the orphan list
+and furthermore if a, b, and c need to pair with d and e.. then one of a, b, or c will need to move to the orphan list since there are only 2 options available for 3 students in need.
+    return a list of students randomly selected who will move to the orphan ilst in order for it to work out
+"""
+def conflictremover(unused_partner_dict):
+    import random
+    retlist=[]
+    ultretlist=[]
+    for key in unused_partner_dict:
+        conflictees=[k for k,v in unused_partner_dict.items() if v == unused_partner_dict[key]]
+        if len(conflictees)>len(unused_partner_dict[key]) and set(conflictees) not in [x[1] for x in retlist]:
+            retlist.append([len(unused_partner_dict[key]),set(conflictees)])
+    # input(retlist)
+    for n in retlist:
+        templist=list(n[1])
+        while len(templist)>=n[0]:
+            neworphan=random.choice(templist)
+            ultretlist.append(neworphan)
+            templist.remove(neworphan)
+            n[0]+=1
+    return ultretlist
+# prvgroups_lists=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+# attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
+# arrstuprevpartners=arrayunusedpartners(attendance, prvgroups_lists)
+# for key in arrstuprevpartners:
+#     print(key,':',arrstuprevpartners[key])
+# # input('pressentertocont')
+# print(conflictremover(arrstuprevpartners))
+    
+"""
+make a function which uses attendance list and list of previous group pairings and returns
+    list of groupings which are forced because the student has only one possible partner
+
+"""
+
+def forcedpartners(attendance,prvgroups):
+    forcedgroups=[]
+    for n in attendance:
+        shallowcopy=attendance.copy()
+        shallowcopy.remove(n)
+        prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
+        if len(shallowcopy)-1==len(prev_partners):
+            unusedpartner= [value for value in shallowcopy if value not in prev_partners]
+            partnership=[n,unusedpartner[0]]
+            if partnership in forcedgroups or [partnership[1],partnership[0]] in forcedgroups:
+                input('error in RG.forcedpartners()?? proposed partnership='+str(partnership)+'forced group already found='+str(forcedgroups))
+            if partnership not in forcedgroups and [partnership[1],partnership[0]] not in forcedgroups:
+                # print('looks like we have a student who has only one possible partner! student ***' + str(n) +'*** must go with student ***' +   str(unusedpartner[0])+'***')
+                forcedgroups.append(partnership)
+    return forcedgroups
+
+"""
+make a function which determines if there are conflicts where 1 student is pulled towards multiple partners who all NEED that one partner
+randomly chooses who is now stuck as an orphan this week because their only possible partner is already taken that conflict to one of the possible partnerships
+
+    returns a list of students who are now orphans
+
+"""
+def conflictresolver(forcedgroups):
+    import random
+    neworphans=[]
+    problempeople=[]
+    
+    partners1=[x[1] for x in forcedgroups]
+    partners2=[x[0] for x in forcedgroups]
+    allstu=partners1+partners2
+    for x in allstu:
+        if allstu.count(x)>1 and x not in problempeople:
+            problempeople.append(x)
+    for n in problempeople:
+        victims=[y for x in forcedgroups if n in x for y in x if y!=n]
+        luckystudent=victims[random.randrange(len(victims))]
+        victims.remove(luckystudent)
+        neworphans+=victims
+        
+        
+
+    input('these are the'+str(neworphans))
+    return neworphans
+# conflictresolver([['a', 'd'], ['b', 'd'], ['c', 'h'], ['g', 'h'], ['e', 'h']])
+
+"""
+make a function that removes the conflicted groups from a list of forced groups, uses data returned from conflictresolver
+    returns a list of forced groups that are still valid.
+
+"""
+def forcedpartners_trimmer(neworphans,forcedgroups):
+    newforcedgroups=[x for x in forcedgroups if x[0] not in neworphans and x[1] not in neworphans]
+    # print(newforcedgroups)
+    return newforcedgroups
+
+# neworphans=conflictresolver([['a', 'd'], ['b', 'd'], ['c', 'h'], ['g', 'h'], ['e', 'h']])
+# forcedpartners_trimmer(neworphans,[['a', 'd'], ['b', 'd'], ['c', 'h'], ['g', 'h'], ['e', 'h']])
+
+"""
+a can only go with d 
+but b can only go with d as well
+so there is a conflict and only a coin toss can decide who gets to go with d
+
+the student who loses the coin toss is therefore an orphan and must find a repeat partner. IE they join the orphans list.
+
+C is a singlet (can only pair with h)
+
+student d can go with g, h, a, or b
+
+and e is a doublet (can only pair with g or h)
+
+
+"""
+prvgroups_tuples=[ ('a', 'c'),('a', 'b'), ('d', 'a'), ('a', 'e'), ('a', 'f'), ('a', 'g'), ('a', 'h'), ('b', 'c'), ('b', 'd'), ('b', 'e'), ('b', 'f'), ('b', 'g'), ('b', 'h'), ('c', 'd'), ('c', 'e'), ('c', 'f'), ('c', 'g'), ('d', 'e'), ('d', 'f')]
+prvgroups_lists=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'd'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
+# attendance.remove('b')
+# print(attendance)
+# print(type(attendance))
+# print(orphans(attendance,prvgroups_lists))
+# print(forcedpartners(attendance,prvgroups_lists))
+def simp(stuname, group):
+    if stuname in group:
+        return(group)
+    else:
+        return 
+# newlist=[x for i in prvgroups_lists if x !='a']
+
+# print(newlist)
+# newlist=[simp('a',n) for n in prvgroups_lists if simp('a',n)!=None]
+# newlist.remove(None)
+# print(str(newlist))
+# stuofint='h'
+# print(str([y for x in prvgroups_lists if stuofint in x for y in x if y!=stuofint]))
+# lista=['b', 'c', 'd', 'e', 'f', 'g', 'h']
+# listb=['c', 'b', 'd', 'e', 'f', 'g', 'h']
+
+# print(set(lista)==set(listb))
+
+# prevgroups=[['g', 'd'], ['f', 'c'], ['e', 'b'], ['a', 'join another group'], ['f', 'join another group'], ['a', 'g'], ['b', 'c'], ['e', 'd'], ['a', 'e'], ['d', 'join another group'], ['b', 'f'], ['c', 'g'], ['a', 'f'], ['e', 'c'], ['d', 'b'], ['a', 'd'], ['g', 'b'], ['join another group', 'c'], ['f', 'e'], ['c', 'd'], ['g', 'f'], ['e', 'join another group'], ['b', 'a'], ['f', 'd'], ['c', 'a'], ['join another group', 'b'], ['g', 'e'], ['7', 'c'], ['8', 'f'], ['3', '2'], ['6', 'b'], ['join another group', 'g'], ['5', 'a'], ['e', '1'], ['4', 'd'], ['1', 'join another group'], ['f', '7'], ['e', '2'], ['d', '3'], ['g', '8'], ['b', '5'], ['a', '4'], ['c', '6'], ['e', '5'], ['g', '6'], ['1', 'c'], ['b', '4'], ['join another group', '8'], ['f', '3'], ['d', '2'], ['a', '7'], ['4', 'e'], ['c', '8'], ['7', 'join another group'], ['5', 'g'], ['6', 'a'], ['1', 'd'], ['2', 'f'], ['3', 'b'], ['6', 'f'], ['8', 'e'], ['4', 'c'], ['5', 'd'], ['join another group', '2'], ['7', 'b'], ['3', 'g'], ['1', 'a'], ['3', 'join another group'], ['d', '7'], ['b', '1'], ['2', 'c'], ['e', '6'], ['a', '8'], ['f', '5'], ['g', '4'], ['8', 'b'], ['7', 'g'], ['6', 'd'], ['a', '2'], ['1', 'f'], ['join another group', '4'], ['3', 'e'], ['5', 'c'], ['8', '5'], ['2', '7'], ['3', '4'], ['join another group', '6'], ['8', '1'], ['4', '5'], ['6', '2'], ['3', '7']]
+
+# attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g', '1', '2', '3', '4', '5', '6', '7', '8','join another group']
+
+
+"""
         2. group of pairs of all those students who have only 1 possible partner
         3. lsit of students remaining who have not been paired.
 """
-def stuchecker(attendance,prvgroups):
-    orphans=[]
-    singlets=[]
-    remainder=[]
-    copyattendance=attendance.copy()
-    for n in copyattendance:
-        prevpartners=[]
-        # input(n)
-        allgroups=groupextractor(n,prvgroups)
-        prevpartners=prevpartnerlistmaker(n,allgroups)
-        if len(prevpartners)+2==len(attendance):
-            for k in attendance:
-                # if n=='3':
-                    # input(k)
-                    # input(prevpartners)
-                    # input(n)
-                    # input(allgroups)
-                if k not in prevpartners:
-                    if k!=n:
-                        if [k,n] not in singlets:
-                            if[n,k] not in singlets:
-                                # input("adding ")
-                                singlets.append([n,k])
-                                try:
-                                    copyattendance.remove(k)
-                                except:
-                                    continue
-                                # allgroups.append([n,k])
-        elif len(prevpartners)+1==len(attendance):
-            orphans.append(n)
-    for n in attendance:
-        escape=False
-        if n in orphans:
-            # input('n in orphans')
-            continue
-        if n in remainder:
-            # input('n in remainder')
-            continue
-        for m in singlets:
-            # input(m)
-            if n in m:
-                print(n)
-                print(m)
-                # input('n in m')
-                escape=True
-                continue
-        if escape==True:
-            continue
-        remainder.append(n)
-    return {'orphans':orphans,'singlets':singlets,'unpaired students':remainder}
-
-prevgroups=[['g', 'd'], ['f', 'c'], ['e', 'b'], ['a', 'join another group'], ['f', 'join another group'], ['a', 'g'], ['b', 'c'], ['e', 'd'], ['a', 'e'], ['d', 'join another group'], ['b', 'f'], ['c', 'g'], ['a', 'f'], ['e', 'c'], ['d', 'b'], ['a', 'd'], ['g', 'b'], ['join another group', 'c'], ['f', 'e'], ['c', 'd'], ['g', 'f'], ['e', 'join another group'], ['b', 'a'], ['f', 'd'], ['c', 'a'], ['join another group', 'b'], ['g', 'e'], ['7', 'c'], ['8', 'f'], ['3', '2'], ['6', 'b'], ['join another group', 'g'], ['5', 'a'], ['e', '1'], ['4', 'd'], ['1', 'join another group'], ['f', '7'], ['e', '2'], ['d', '3'], ['g', '8'], ['b', '5'], ['a', '4'], ['c', '6'], ['e', '5'], ['g', '6'], ['1', 'c'], ['b', '4'], ['join another group', '8'], ['f', '3'], ['d', '2'], ['a', '7'], ['4', 'e'], ['c', '8'], ['7', 'join another group'], ['5', 'g'], ['6', 'a'], ['1', 'd'], ['2', 'f'], ['3', 'b'], ['6', 'f'], ['8', 'e'], ['4', 'c'], ['5', 'd'], ['join another group', '2'], ['7', 'b'], ['3', 'g'], ['1', 'a'], ['3', 'join another group'], ['d', '7'], ['b', '1'], ['2', 'c'], ['e', '6'], ['a', '8'], ['f', '5'], ['g', '4'], ['8', 'b'], ['7', 'g'], ['6', 'd'], ['a', '2'], ['1', 'f'], ['join another group', '4'], ['3', 'e'], ['5', 'c'], ['8', '5'], ['2', '7'], ['3', '4'], ['join another group', '6'], ['8', '1'], ['4', '5'], ['6', '2'], ['3', '7']]
-
-attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g', '1', '2', '3', '4', '5', '6', '7', '8','join another group']
-
-print(stuchecker(attendance,prevgroups))

@@ -24,15 +24,7 @@ attendance = ['a', 'b', 'c','d','e','f','g','h','i','j']
 #     print(n)
 #     alluniqueweeks.append(n)
 
-#takes an attendance list, puts the first name in the list in last position.
-def attendanceswapper(attendance):
-    
-    lastitem=attendance[len(attendance)-1]
-    retlist=list()
-    retlist.append(lastitem)
-    for n in range(len(attendance)-1):
-        retlist.append(attendance[n])
-    return retlist
+
 
 # newatt=attendanceswapper(attendance)
 # newtourney=RG.roundrobinmaker(newatt)
