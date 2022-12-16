@@ -85,6 +85,10 @@ for n in unusedsummary:
     print(n,':',unusedsummary[n])
 input('continue?')
 orphans=RG.orphans(attendance, prevpairs) #step 3
+
+# def removebiweek_decorator(func):
+    
+print(f'the following people have already been partners with everyone else who attended class today at least once:{set(orphans)}')
 prelimforcedgroups=RG.forcedpartners(attendance, prevpairs) #step 4
 
 """
@@ -113,8 +117,8 @@ if  len(remain_attendance)%2==1: #step 6a
     orphans+=unluckystudent
     remain_attendance.remove(unluckystudent)
 if len(orphans)==2: #step 6a
-    forcedgroups+=list(orphans)
-    orphans=set()
+    forcedgroups.append(orphans)
+    orphans=[]
 if len(remain_attendance)==2: #step 6a
     forcedgroups+=[remain_attendance]
     remain_attendance=[]
@@ -133,7 +137,6 @@ while weeksgroups=='bad group':
     countdown-=1
     remain_attendance=RG.attendanceswapper(remain_attendance)
     weeksgroups=RG.findweekspartners(remain_attendance,prevpairs,countdown)
-print(weeksgroups)
 if weeksgroups!='none':
     for n in weeksgroups:
         prevpairs.append(n)
@@ -149,7 +152,7 @@ if weeksgroups=='none':
     orphans+=remain_attendance
     remain_attendance=[]
 
-print(str(set(orphans))+'are the set of orphans after accounting for only having 1 orphan')
+
 print(str(remain_attendance)+'are the students remaining that have multiple options')
 print(str(forcedgroups)+'these groups are forced in order to best follow the rules.')
 

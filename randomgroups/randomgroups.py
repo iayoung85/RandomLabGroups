@@ -247,20 +247,7 @@ def prevpartnerlistmaker(student_name,prvgroups):
     prev_partners=[y for x in prvgroups if student_name in x for y in x if y!=student_name]
     return prev_partners
 
-"""
-make a function which takes attendance list and list of previous group tuples returns
-        group of orphans with no possible partners.
 
-"""
-def orphans(attendance,prvgroups):
-    orphans=[]
-    for n in attendance:
-        shallowcopy=attendance.copy()
-        prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
-        shallowcopy.remove(n)
-        if set(prev_partners)==set(shallowcopy):
-            orphans.append(n)
-    return orphans
 
 """
 make a function which returns a dictionary array of previous partners for each student
@@ -310,7 +297,32 @@ def conflictremover(unused_partner_dict):
 #     print(key,':',arrstuprevpartners[key])
 # # input('pressentertocont')
 # print(conflictremover(arrstuprevpartners))
-    
+
+"""
+make a function which takes attendance list and list of previous groups 
+    returns: list of orphans with no possible partners.
+
+"""
+def orphans(attendance,prvgroups):
+    orphans=[]
+    students_avail_partners=arrayunusedpartners(attendance,prvgroups)
+    for n in students_avail_partners:
+        if len(students_avail_partners[n])==0:
+            orphans.append(n)
+    # for n in attendance:
+    #     shallowcopy=attendance.copy()
+    #     prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
+    #     shallowcopy.remove(n)
+    #     if set(prev_partners)==set(shallowcopy):
+    #         orphans.append(n)
+    return orphans
+attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
+prvgroups_no_orphans=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+prvgroups_1_orphan= [ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['a', 'd'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+prvgroups_2_orphan=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['a', 'd'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['b', 'c'], ['b', 'd'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+print(orphans(attendance,prvgroups_no_orphans))
+print(orphans(attendance,prvgroups_1_orphan)) #student a is an orphan
+print(orphans(attendance,prvgroups_2_orphan)) #student b and student a are orphans
 """
 make a function which uses attendance list and list of previous group pairings and returns
     list of groupings which are forced because the student has only one possible partner
@@ -319,21 +331,35 @@ make a function which uses attendance list and list of previous group pairings a
 
 def forcedpartners(attendance,prvgroups):
     forcedgroups=[]
-    for n in attendance:
-        shallowcopy=attendance.copy()
-        shallowcopy.remove(n)
-        prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
-        if len(shallowcopy)-1==len(prev_partners):
-            unusedpartner= [value for value in shallowcopy if value not in prev_partners]
-            partnership=[n,unusedpartner[0]]
-            if partnership in forcedgroups or [partnership[1],partnership[0]] in forcedgroups:
-                input('error in RG.forcedpartners()?? proposed partnership='+str(partnership)+'forced group already found='+str(forcedgroups))
-            if partnership not in forcedgroups and [partnership[1],partnership[0]] not in forcedgroups:
-                # print('looks like we have a student who has only one possible partner! student ***' + str(n) +'*** must go with student ***' +   str(unusedpartner[0])+'***')
-                forcedgroups.append(partnership)
+    students_avail_partners=arrayunusedpartners(attendance,prvgroups)
+    for n in students_avail_partners:
+        # print(students_avail_partners[n])
+        if len(students_avail_partners[n])==1:
+            forcedgroups.append([n,students_avail_partners[n][0]])
+    # print(forcedgroups)
+    # for n in attendance:
+    #     shallowcopy=attendance.copy()
+    #     shallowcopy.remove(n)
+    #     prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
+    #     if len(shallowcopy)-1==len(prev_partners):
+    #         unusedpartner= [value for value in shallowcopy if value not in prev_partners]
+    #         partnership=[n,unusedpartner[0]]
+    #         # if partnership in forcedgroups or [partnership[1],partnership[0]] in forcedgroups:
+    #             # print(F"possible in RG.forcedpartners()?? the proposed partnership: {partnership} forced group already found in a previous iteration: {forcedgroups}")
+    #         if partnership not in forcedgroups and [partnership[1],partnership[0]] not in forcedgroups:
+    #             # print('looks like we have a student who has only one possible partner! student ***' + str(n) +'*** must go with student ***' +   str(unusedpartner[0])+'***')
+    #             forcedgroups.append(partnership)
+    
     return forcedgroups
 
+#test data below:
+attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
+prvgroups_lists=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+# print(forcedpartners(attendance,prvgroups_lists))
+
 """
+***unused function: this was upgraded to conflictremover to deal with any conflicts even if 10 different students all need the same batch of 9 students.  
+
 make a function which determines if there are conflicts where 1 student is pulled towards multiple partners who all NEED that one partner
 randomly chooses who is now stuck as an orphan this week because their only possible partner is already taken that conflict to one of the possible partnerships
 
@@ -359,7 +385,7 @@ def conflictresolver(forcedgroups):
         
         
 
-    input('these are the'+str(neworphans))
+    input(f'these are the unlucky students who must go with a new partner because of another student: {neworphans}')
     return neworphans
 # conflictresolver([['a', 'd'], ['b', 'd'], ['c', 'h'], ['g', 'h'], ['e', 'h']])
 
