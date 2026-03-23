@@ -17,7 +17,6 @@ step 5: return the following:
     5 week number
 
 """
-
 #function that opens a file called studentdata.txt 
 def filereader():
     errco=0
@@ -209,31 +208,64 @@ def findweekspartners(attendance,prvgroups,countdown):
 def takeattendance(masterstudentlist):
     attendancelist=list()
     student=''
-    everyonehere=input('is everyone here? y/n')
-    if everyonehere=='y':
+    everyonehere=input('is everyone here? y/n').upper()
+    if everyonehere=='Y':
         for n in masterstudentlist:
             attendancelist.append(n)
         return attendancelist
     for n in masterstudentlist:
         print(n)
-        student=input("is he or she present? y/n")
+        student=input("is he or she present? y/n").upper()
         print()
-        if student=='y':
+        if student=='Y':
             attendancelist.append(n)
     return attendancelist
+
+
+"""
+given a name and two lists of names, looks to see if first name and last name in the given name are the same as the first and last name in any of the names in either list
+if one or more matches is found, looks to see if a middle name is present in the given name AND looks to see if a middle name is present in the matches
+    Returns (True,True) if there is a middle name in all matches and the given name
+    Returns (True,False) if there is a middle name in all matches but no middle name in given name
+    Returns (False,True) if there is no middle name in one or more of the matches but a middle name is present in the given name
+    Returns (False,False) if there is no middle name in one or more of the matches and no middle name present in the given name
+"""
+def firstlast(name,list1,list2):
+    firstlastL1=list1.copy()
+    firstlastL2=list2.copy()
+    if len(name.split(' '))>1:
+        FL_name=name.split(' ')[0]+' '+name.split(' ')[-1]
+    for n in firstlastL1:
+        if len(n.split(' '))>1:
+            firstlastL1[firstlastL1.index(n)]=n.split(' ')[0]+' '+n.split(' ')[-1]
+    for n in firstlastL2:
+        if len(n.split(' '))>1:
+            firstlastL2[firstlastL2.index(n)]=n.split(' ')[0]+' '+n.split(' ')[-1]
+         
+    print(firstlastL1)
+    print(firstlastL2)
+    return
+        
+nameslist1=['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'isez alba youkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group','ivan young','James sanders', 'ivan albert young', 'isaac young']
+nameslist2=['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'isez alba youkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group','ivan young','James sanders', 'ivan albert young', 'isaac young']
+firstlast('hello',nameslist1,nameslist2)
 
 #adds names of students who are coming to class this week for the first time to this week's attendance
 def getnewnames(weeksfullattendance,masterstudentlist):
     namq=0
-    while namq!='end':
-        namq=input("Enter name of new student to add to list. type 'end' when finished")
-        while namq in masterstudentlist or namq in weeksfullattendance:
-            namq=input('sorry but you must enter a unique name for each student. try again')
-        if namq!='end':
+    for n in weeksfullattendance:
+        weeksfullattendance[weeksfullattendance.index(n)]=weeksfullattendance[weeksfullattendance.index(n)].upper()
+    for n in masterstudentlist:
+        masterstudentlist[masterstudentlist.index(n)]=masterstudentlist[masterstudentlist.index(n)].upper()
+    while namq!='END':
+        namq=input("Enter name of new student to add to list. type 'end' when finished").upper()
+        while namq.upper() in masterstudentlist or namq.upper() in weeksfullattendance:
+            namq=input('sorry but you must enter a unique name for each student. try again').upper()
+        if namq!='END':
             weeksfullattendance.append(namq)
             masterstudentlist.append(namq)
     return weeksfullattendance
-    
+
 #make a function which extracts out groups where a particular student was a member
 def groupextractor(student_name, prvgroups):
     retlist=[]
@@ -268,9 +300,152 @@ def arrayunusedpartners(attendance,prvgroups):
     return returndictionary
 
 """
+given a list and an item from that list.. check if that item is unique
+    return True or False
+
+"""
+def unique(lst,item):
+    if lst.count(item)>1:
+        return False
+    elif lst.count(item)==1:
+        return True
+    else:
+        return None
+
+# names=['isaac a young', 'james smith', 'inez alba yorkshire', 'jessica simpson','james smith']
+# item1='isaac a young'
+# item2='james smith'
+# item3='luciana'
+# print(unique(names,item1))
+# print(unique(names,item2))
+# print(unique(names,item3))
+"""
+given a name and a list of names, finds a set of initials for the name which makes it unique among all other names..
+    return the initials that work for that person
+
+for example if given ['isaac a young', 'james arnold smith', 'inez alba yorkshire', 'jessica simpson','james allerton smith', 'james southland', 'james smith', 'luciana Young', 'olivia eve-sa young', 'isabelle A Young','ivan young']
+    Returns IsaaAY when name given is 'isaac a young', because isabelle and isaac have the same last name and middle initial
+    Returns JArSm when name given is 'james arnold smith' because james arnold smith and james allerton smith have the same first name. Ar used because there are two James Smith in the class with different middle names.
+    Returns JSo when name given is 'james smith' because james smith and james southland have the same first name.
+    Returns IsabAY when name given is 'isabelle A Young'
+    Returns IvY if given 'ivan young' because IY could be missconstrued to be Isaac A Young or isabelle A young since one might not notice that the middle name is just missing in ivan young
+"""
+def initials(name, namelist):
+    simpinitials=''.join(x[0].upper() for x in name.split(' '))
+    namelist.remove(name)
+    sameinit_non_spCase=namelist.copy()
+    noMI_spCase=[]
+    sameFN_spCase=[]
+    sameLN_spCase=[]
+    for n in namelist:
+        testinitial=''.join(x[0].upper() for x in n.split(' '))
+        if simpinitials!=testinitial:
+            sameinit_non_spCase.remove(n)
+        if len(testinitial)==2 and testinitial[0]==simpinitials[0] and testinitial[1]==simpinitials[-1] and len(simpinitials)!=2:
+            noMI_spCase.append(n)
+        if simpinitials==testinitial and name.split(' ')[0].upper()==n.split(' ')[0].upper():
+            sameinit_non_spCase.remove(n)
+            sameFN_spCase.append(n)
+        if simpinitials==testinitial and name.split(' ')[-1].upper()==n.split(' ')[-1].upper():
+            sameinit_non_spCase.remove(n)
+            sameLN_spCase.append(n)
+    input(noMI_spCase)
+    input(sameFN_spCase)
+    input(sameLN_spCase)
+    return sameinit_non_spCase
+    # firstname=name.split(' ')[0]
+    # lastname=name.split(' ')[:]
+
+# nameslist=['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'isez alba youkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group','ivan young','James sanders', 'ivan albert young', 'isaac young']
+# print(initials('isaac a young',nameslist))
+"""
+given a list of single word name keys (such as list of first names) with letters as items [[key,item],[key1,item1]]
+    returns dictionary of names with their shortest unique string..
+if given a list of names instead.. first converts it to a Nx2 array..
+if two names are identical, sets those to just the first initial
+    
+    for example: if given James, James, Isaac, Isabelle, Isaac, and Ivan
+    the returned dictionary will be [[isaac,Isaa],[isaac,Isaa],[James,J],[James,J],[isabelle,isab],[ivan,iv]]
+"""
+def nameuniquefinder(names):
+    if type(names)==list:
+        retdict={}
+        for n in names:
+            retdict[n]=''
+    else:
+        retdict=names.copy()
+    
+    for n in retdict:
+        if not unique([retdict[x] for x in retdict],retdict[n]):
+            for m in retdict:
+                retdict[m]=retdict[m]+m[len(retdict[m]):len(retdict[m])+1]
+            
+    repeatflag=0
+    print([retdict[x] for x in retdict])
+    for n in retdict:
+        input(f'{n},{retdict[n]}')
+        if not unique([retdict[x] for x in retdict],retdict[n]):
+            repeatflag=1
+    if repeatflag==1:
+        retdict=nameuniquefinder(retdict)
+    return retdict
+# names=['isaac a young', 'james smith', 'inez alba yorkshire', 'jessica simpson','james smith']
+# names={'isaac': '', 'james': '', 'inez': '', 'jamsica': '', 'james': ''}
+# print(nameuniquefinder(names))
+
+"""
+make a function which converts a list of names into unique initials
+if two people have identical initials, adds another letter from the first name and last name to each person in identical people
+    returns new dictionary that connects each person's name to their initials
+
+"""
+def initialsdictionary(names):
+    listof_initials={}
+    conflict_initials={}
+    conflict_initialslist=[]
+    conflict_names=[]
+    initialsdict={}
+    for n in names:
+        listof_initials[n]=''.join(x[0].upper() for x in n.split(' '))
+    listdict=list(listof_initials.items())
+    # input(type(listdict))
+    initials=[n[1] for n in listdict]
+    count=-1
+    for n in initials:
+        count+=1
+        if initials.count(n)>1:
+            print(f'{n} is the initials of {listdict[count]}')
+            conflict_initials[listdict[count][0]]=listdict[count][1]
+            conflict_initialslist.append(n)
+            conflict_names.append(listdict[count][0])
+    print(conflict_initials)
+    print(conflict_names)
+    print(set(conflict_initialslist))
+    for n in set(conflict_initialslist):
+        nameslist=[]
+        for m in conflict_initials:
+            if conflict_initials[m]==n:
+                nameslist.append(m)
+        initialsdict[n]=nameslist
+    print(initialsdict)
+    # for n in listof_initials:
+    #     if listof_initials.item s() and n not in notunique_initials:
+    #         notunique_initials.append(n)
+    # input(notunique_initials)
+    
+    # initial_dictionary={}
+ 
+    return
+# unused_name_array={'isaac a young': ['james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'isez alba youkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group'], 'james smith': ['isaac a young', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group'], 'nancy': ['isaac a young', 'james smith', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group'], 'olivia eve-sa young': ['isaac a young', 'james smith', 'nancy', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group'], 'pedro lopes de sa loureiro': ['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'inez alba yorkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group'], 'inez alba yorkshire': ['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group'], 'luciana young': ['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'jessica simpson', 'sam carmichael', 'join another group'], 'jessica simpson': ['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'luciana young', 'sam carmichael', 'join another group'], 'sam carmichael': ['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'luciana young', 'jessica simpson', 'join another group'], 'join another group': ['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'inez alba yorkshire', 'luciana young', 'jessica simpson', 'sam carmichael']}
+# nameslist=['isaac a young', 'james smith', 'nancy', 'olivia eve-sa young', 'pedro lopes de sa loureiro', 'isez alba youkshire', 'luciana young', 'jessica simpson', 'sam carmichael', 'join another group']
+# initialsconversion=initialsdictionary(nameslist)
+# print([n for n in initialsconversion])
+# 
+"""
 make a function that returns conflict keys from a dictionary of unused partners
 IE if both a and b need to pair with d, then report back that either a or b will need to be moved to the orphan list
 and furthermore if a, b, and c need to pair with d and e.. then one of a, b, or c will need to move to the orphan list since there are only 2 options available for 3 students in need.
+similar logic follows for any group of n people who need to be paired up with n-1 people.
     return a list of students randomly selected who will move to the orphan ilst in order for it to work out
 """
 def conflictremover(unused_partner_dict):
@@ -281,6 +456,8 @@ def conflictremover(unused_partner_dict):
         conflictees=[k for k,v in unused_partner_dict.items() if v == unused_partner_dict[key]]
         if len(conflictees)>len(unused_partner_dict[key]) and set(conflictees) not in [x[1] for x in retlist]:
             retlist.append([len(unused_partner_dict[key]),set(conflictees)])
+    for n in retlist:
+        input(f'there were conflicts that needed to be resolved. students: {n[1]} only had {n[0]} legal partner to fight over.')
     # input(retlist)
     for n in retlist:
         templist=list(n[1])
@@ -292,11 +469,14 @@ def conflictremover(unused_partner_dict):
     return ultretlist
 # prvgroups_lists=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
 # attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
-# arrstuprevpartners=arrayunusedpartners(attendance, prvgroups_lists)
+# prvgroups_2_ppl=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a','d'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f'],['i','a'],['i','b'],['i','c'],['i','d'],['i','e'],['i','f']]
+# attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h','i']
+# arrstuprevpartners=arrayunusedpartners(attendance, prvgroups_2_ppl)
 # for key in arrstuprevpartners:
 #     print(key,':',arrstuprevpartners[key])
-# # input('pressentertocont')
+# input('pressentertocont')
 # print(conflictremover(arrstuprevpartners))
+
 
 """
 make a function which takes attendance list and list of previous groups 
@@ -309,20 +489,14 @@ def orphans(attendance,prvgroups):
     for n in students_avail_partners:
         if len(students_avail_partners[n])==0:
             orphans.append(n)
-    # for n in attendance:
-    #     shallowcopy=attendance.copy()
-    #     prev_partners=[y for x in prvgroups if n in x for y in x if y!=n]
-    #     shallowcopy.remove(n)
-    #     if set(prev_partners)==set(shallowcopy):
-    #         orphans.append(n)
     return orphans
-attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
-prvgroups_no_orphans=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
-prvgroups_1_orphan= [ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['a', 'd'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
-prvgroups_2_orphan=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['a', 'd'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['b', 'c'], ['b', 'd'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
-print(orphans(attendance,prvgroups_no_orphans))
-print(orphans(attendance,prvgroups_1_orphan)) #student a is an orphan
-print(orphans(attendance,prvgroups_2_orphan)) #student b and student a are orphans
+# attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
+# prvgroups_no_orphans=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+# prvgroups_1_orphan= [ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['a', 'd'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+# prvgroups_2_orphan=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['a', 'd'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['b', 'c'], ['b', 'd'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+# print(orphans(attendance,prvgroups_no_orphans))
+# print(orphans(attendance,prvgroups_1_orphan)) #student a is an orphan
+# print(orphans(attendance,prvgroups_2_orphan)) #student b and student a are orphans
 """
 make a function which uses attendance list and list of previous group pairings and returns
     list of groupings which are forced because the student has only one possible partner
@@ -333,7 +507,6 @@ def forcedpartners(attendance,prvgroups):
     forcedgroups=[]
     students_avail_partners=arrayunusedpartners(attendance,prvgroups)
     for n in students_avail_partners:
-        # print(students_avail_partners[n])
         if len(students_avail_partners[n])==1:
             forcedgroups.append([n,students_avail_partners[n][0]])
     # print(forcedgroups)
@@ -353,8 +526,8 @@ def forcedpartners(attendance,prvgroups):
     return forcedgroups
 
 #test data below:
-attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
-prvgroups_lists=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
+# attendance=['a', 'b', 'c', 'd', 'e', 'f', 'g','h']
+# prvgroups_lists=[ ['a', 'b'], ['a', 'c'],  ['a', 'e'], ['a', 'f'], ['a', 'g'], ['a', 'h'], ['b', 'c'],  ['b', 'e'], ['b', 'f'], ['b', 'g'], ['b', 'h'], ['c', 'h'], ['c', 'e'], ['c', 'f'], ['c', 'g'], ['d', 'e'], ['d', 'f'], ['e', 'f']]
 # print(forcedpartners(attendance,prvgroups_lists))
 
 """

@@ -10,6 +10,9 @@ Created on Tue Dec  6 08:32:48 2022
 #                             c. a list of all previous orphanpairings (var=orphansprevpairs)
 #                             d. a list of all previous 3-person pairings (var=prevtriples) 
 2. take attendance for the day while adding names for any new students to cumattendance. (var=attendance)
+        no two students may have identical names
+        no two styudents may have identical first and last names without a middle name or initial for both students.. 
+            ---if one is added later.. ask for unique middle name or middle initials for both students
 3. for each student in attendance, determine if there are any people who have no possible legal partners
         isolate those people as "orphans" (var=orphans) later those orphans will be paired off
 4. using attendance determine a preliminary list of partners that are forced based on querying who is forced to have a single partner
@@ -81,13 +84,12 @@ then step 5
 unusedsummary=RG.arrayunusedpartners(attendance, prevpairs)
 print('heres a summary of what students each student has as potential legal partners')
 print('student: potential partners')
+print(unusedsummary)
 for n in unusedsummary:
     print(n,':',unusedsummary[n])
 input('continue?')
 orphans=RG.orphans(attendance, prevpairs) #step 3
 
-# def removebiweek_decorator(func):
-    
 print(f'the following people have already been partners with everyone else who attended class today at least once:{set(orphans)}')
 prelimforcedgroups=RG.forcedpartners(attendance, prevpairs) #step 4
 
